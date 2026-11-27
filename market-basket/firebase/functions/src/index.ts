@@ -6,6 +6,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
+import { ImageAnnotatorClient } from '@google-cloud/vision';
 
 initializeApp();
 setGlobalOptions({ region: 'asia-northeast3' }); // 서울
@@ -72,6 +73,27 @@ export const confirmSellerVerification = onCall<VerifyReq>(async (req) => {
   });
   await ref.delete();
   return { ok: true };
+});
+
+/**
+ * 가격표 사진 OCR (Google Cloud Vision, 한국어 힌트).
+ * 비용 관리를 위해 본인 인증된 판매자만 호출 가능. 품목·가격 추출은 앱에서 수행합니다.
+ */
+let vision: ImageAnnotatorClient | null = null;
+const MAX_IMAGE_BASE64 = 6 * 1024 * 1024;
+
+export const ocrPriceTag = onCall<{ imageBase64?: string }>({ memory: '512MiB', timeoutSeconds: 30 }, async (req) => {
+  if (!req.auth?.token.seller) throw new HttpsError('permission-denied', '본인 인증된 판매자만 사용할 수 있습니다.');
+  const b64 = req.data?.imageBase64;
+  if (!b64 || typeof b64 !== 'string') throw new HttpsError('invalid-argument', '이미지가 없습니다.');
+  if (b64.length > MAX_IMAGE_BASE64) throw new HttpsError('invalid-argument', '이미지가 너무 큽니다.');
+
+  vision ??= new ImageAnnotatorClient();
+  const [result] = await vision.documentTextDetection({
+    image: { content: b64 },
+    imageContext: { languageHints: ['ko', 'en'] },
+  });
+  return { text: result.fullTextAnnotation?.text ?? '' };
 });
 
 /** 가격 등록 시: 해당 시장을 즐겨 찾거나 해당 품목을 관심 등록한 기기에 푸시 발송 */

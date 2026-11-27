@@ -117,6 +117,13 @@ export function createFirebaseRepository(config: FirebaseConfig): Repository {
       return { uid: user.uid, ...req, verified: true };
     },
 
+    async recognizeText(image) {
+      await ensureUser();
+      if (!image.base64) throw new Error('이미지 데이터를 읽지 못했습니다. 사진을 다시 선택해 주세요.');
+      const res = await httpsCallable<{ imageBase64: string }, { text: string }>(functions, 'ocrPriceTag')({ imageBase64: image.base64 });
+      return res.data.text;
+    },
+
     async saveDevice(token, favorites) {
       const user = await ensureUser();
       await setDoc(

@@ -9,6 +9,8 @@ export type Item = {
   name: string;
   unit: string;
   emoji: string;
+  /** 가격표에 흔히 쓰이는 다른 이름 (OCR 품목 인식용) */
+  aliases?: string[];
   category: '채소' | '과일' | '축산' | '수산' | '가공';
 };
 
@@ -61,6 +63,10 @@ export interface Repository {
   requestVerification(req: VerifyRequest): Promise<void>;
   /** 2단계: 인증번호 확인 → 인증된 판매자 반환 */
   confirmVerification(req: VerifyRequest, code: string): Promise<Seller>;
+  /** 가격표 사진의 글자 인식 (서버 OCR). 지원하지 않으면 undefined */
+  recognizeText?(image: OcrImage): Promise<string>;
   /** 푸시 토큰과 관심 목록 저장 (서버가 가격 변동 시 푸시 발송에 사용) */
   saveDevice(token: string | null, favorites: { markets: string[]; items: string[] }): Promise<void>;
 }
+
+export type OcrImage = { uri: string; base64?: string | null };
