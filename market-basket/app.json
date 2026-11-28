@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.example.marketbasket",
       "infoPlist": {
         "NSCameraUsageDescription": "가격표 사진을 찍어 등록하기 위해 카메라를 사용합니다.",
-        "NSPhotoLibraryUsageDescription": "가격표 사진을 앨범에서 선택하기 위해 사진 접근이 필요합니다."
+        "NSPhotoLibraryUsageDescription": "가격표 사진을 앨범에서 선택하기 위해 사진 접근이 필요합니다.",
+        "NSLocationWhenInUseUsageDescription": "가까운 전통시장을 거리순으로 보여 주기 위해 현재 위치를 사용합니다."
       }
     },
     "android": {
@@ -25,7 +26,8 @@
       "package": "com.example.marketbasket",
       "permissions": [
         "CAMERA",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "ACCESS_COARSE_LOCATION"
       ]
     },
     "web": {
@@ -47,7 +49,13 @@
           "cameraPermission": "가격표 사진을 찍어 등록하기 위해 카메라를 사용합니다."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "가까운 전통시장을 거리순으로 보여 주기 위해 현재 위치를 사용합니다."
+        }
+      ]
     ]
   }
 }

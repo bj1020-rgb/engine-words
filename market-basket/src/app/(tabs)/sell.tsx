@@ -15,11 +15,12 @@ function notify(msg: string) {
 
 /** 판매자 본인 인증 (휴대폰 번호 + 인증번호) */
 function VerifyForm() {
-  const { repo, setSeller } = useApp();
+  const { repo, setSeller, sortedMarkets, location } = useApp();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [shopName, setShopName] = useState('');
-  const [marketId, setMarketId] = useState(MARKETS[0].id);
+  // 위치가 켜져 있으면 가장 가까운 시장을 기본 선택
+  const [marketId, setMarketId] = useState((location.status === 'on' ? sortedMarkets[0] : MARKETS[0]).id);
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ function VerifyForm() {
         <TextInput style={ui.input} value={shopName} onChangeText={setShopName} placeholder="예) 망원청과" editable={!sent} />
         <Text style={ui.label}>소속 시장</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {MARKETS.map((m) => (
+          {sortedMarkets.map((m) => (
             <Chip key={m.id} label={m.name} active={m.id === marketId} onPress={() => !sent && setMarketId(m.id)} />
           ))}
         </ScrollView>

@@ -1,7 +1,8 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { C, Card, SectionTitle } from '../../components/ui';
-import { ITEMS, MARKETS } from '../../data';
+import { ITEMS } from '../../data';
 import { useApp } from '../../lib/AppState';
+import { formatDistance } from '../../lib/geo';
 
 function Row({ label, sub, on, onPress }: { label: string; sub?: string; on: boolean; onPress: () => void }) {
   return (
@@ -16,7 +17,9 @@ function Row({ label, sub, on, onPress }: { label: string; sub?: string; on: boo
 }
 
 export default function Watch() {
-  const { favorites, toggleFavoriteItem, toggleFavoriteMarket, notificationsOn, setNotificationsOn } = useApp();
+  const { favorites, toggleFavoriteItem, toggleFavoriteMarket, notificationsOn, setNotificationsOn, location, locate, turnOffLocation, sortedMarkets, distanceTo } =
+    useApp();
+  const locOn = location.status === 'on' || location.status === 'locating';
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
@@ -37,11 +40,27 @@ export default function Watch() {
         />
       </Card>
 
-      <SectionTitle right={<Text style={st.count}>{favorites.markets.length}곳</Text>}>즐겨 찾는 시장</SectionTitle>
+      <Card style={[st.notif, { marginTop: 12 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.notifTitle}>내 위치 사용</Text>
+          <Text style={st.sub}>
+            {location.status === 'denied' || location.status === 'error'
+              ? location.message
+              : location.status === 'locating'
+                ? '위치 확인 중…'
+                : '가까운 시장을 거리순으로 보여 드려요. 위치는 기기에서만 쓰고 서버에 저장하지 않아요.'}
+          </Text>
+        </View>
+        <Switch value={locOn} onValueChange={(v) => (v ? locate() : turnOffLocation())} trackColor={{ true: C.primary }} />
+      </Card>
+
+      <SectionTitle right={<Text style={st.count}>{favorites.markets.length}곳</Text>}>
+        즐겨 찾는 시장{location.status === 'on' ? ' (가까운 순)' : ''}
+      </SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        {MARKETS.map((m, i) => (
+        {sortedMarkets.map((m, i) => (
           <View key={m.id} style={i > 0 && st.divider}>
-            <Row label={m.name} sub={m.district} on={favorites.markets.includes(m.id)} onPress={() => toggleFavoriteMarket(m.id)} />
+            <Row label={m.name} sub={[m.district, distanceTo(m.id) !== null ? formatDistance(distanceTo(m.id)!) : ''].filter(Boolean).join(' · ')} on={favorites.markets.includes(m.id)} onPress={() => toggleFavoriteMarket(m.id)} />
           </View>
         ))}
       </Card>

@@ -2,6 +2,9 @@ export type Market = {
   id: string;
   name: string;
   district: string;
+  /** 시장 중심 좌표 (WGS84) */
+  lat: number;
+  lng: number;
 };
 
 export type Item = {

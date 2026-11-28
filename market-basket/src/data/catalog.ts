@@ -1,11 +1,11 @@
 import type { Item, Market } from './types';
 
 export const MARKETS: Market[] = [
-  { id: 'mangwon', name: '망원시장', district: '마포구' },
-  { id: 'tongin', name: '통인시장', district: '종로구' },
-  { id: 'gwangjang', name: '광장시장', district: '종로구' },
-  { id: 'namdaemun', name: '남대문시장', district: '중구' },
-  { id: 'gyeongdong', name: '경동시장', district: '동대문구' },
+  { id: 'mangwon', name: '망원시장', district: '마포구', lat: 37.5560, lng: 126.9065 },
+  { id: 'tongin', name: '통인시장', district: '종로구', lat: 37.5810, lng: 126.9700 },
+  { id: 'gwangjang', name: '광장시장', district: '종로구', lat: 37.5700, lng: 126.9996 },
+  { id: 'namdaemun', name: '남대문시장', district: '중구', lat: 37.5592, lng: 126.9773 },
+  { id: 'gyeongdong', name: '경동시장', district: '동대문구', lat: 37.5797, lng: 127.0395 },
 ];
 
 export const ITEMS: Item[] = [

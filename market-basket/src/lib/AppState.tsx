@@ -1,11 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getRepository, itemById, marketById } from '../data';
-import type { PriceEntry, Repository, Seller } from '../data/types';
+import { getRepository, itemById, MARKETS, marketById } from '../data';
+import type { Market, PriceEntry, Repository, Seller } from '../data/types';
+import { type Coords, distanceMeters, nearbyIds, sortByDistance } from './geo';
+import { getCurrentCoords, LocationDeniedError } from './location';
 import { notifyLocal, registerForPush } from './notify';
 import { won } from './prices';
 
 type Favorites = { markets: string[]; items: string[] };
+
+export type LocationState =
+  | { status: 'off' }
+  | { status: 'locating' }
+  | { status: 'on'; coords: Coords }
+  | { status: 'denied'; message: string }
+  | { status: 'error'; message: string };
+
+/** selectedMarket 특수값: 내 주변 시장들 */
+export const NEARBY = '__nearby';
 
 type AppState = {
   repo: Repository;
@@ -18,7 +30,17 @@ type AppState = {
   setNotificationsOn: (on: boolean) => Promise<boolean>;
   seller: Seller | null;
   setSeller: (s: Seller | null) => void;
-  /** 소비자 화면에서 선택한 시장 (null = 전체) */
+  location: LocationState;
+  /** 위치 켜기(권한 요청 포함) / 다시 찾기 */
+  locate: () => Promise<void>;
+  turnOffLocation: () => void;
+  /** 가까운 순으로 정렬된 시장 (위치가 없으면 즐겨찾기 우선) */
+  sortedMarkets: Market[];
+  /** 시장까지 거리(m). 위치가 없으면 null */
+  distanceTo: (marketId: string) => number | null;
+  /** "내 주변" 시장 id 목록 (위치가 없으면 빈 배열) */
+  nearbyMarketIds: string[];
+  /** 소비자 화면에서 선택한 시장 (null = 전체, NEARBY = 내 주변) */
   selectedMarket: string | null;
   setSelectedMarket: (id: string | null) => void;
 };
@@ -36,6 +58,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [seller, setSeller] = useState<Seller | null>(null);
   const [selectedMarket, setSelectedMarket] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [location, setLocation] = useState<LocationState>({ status: 'off' });
+  const locationOn = location.status === 'on' || location.status === 'locating';
 
   // 저장된 설정 불러오기
   useEffect(() => {
@@ -46,6 +70,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (s.favorites) setFavorites(s.favorites);
         if (s.seller) setSeller(s.seller);
         if (s.notificationsOn) setNotif(true);
+        // 이전에 위치를 켜 둔 경우: 권한을 다시 묻지 않고 조용히 갱신
+        if (s.locationOn) {
+          setLocation({ status: 'locating' });
+          getCurrentCoords(false)
+            .then((coords) => setLocation({ status: 'on', coords }))
+            .catch(() => setLocation({ status: 'off' }));
+        }
       })
       .catch(() => {})
       .finally(() => setHydrated(true));
@@ -53,8 +84,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ favorites, seller, notificationsOn })).catch(() => {});
-  }, [favorites, seller, notificationsOn, hydrated]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ favorites, seller, notificationsOn, locationOn })).catch(() => {});
+  }, [favorites, seller, notificationsOn, locationOn, hydrated]);
 
   // 서버 푸시 대상 정보(토큰·관심 목록) 동기화
   useEffect(() => {
@@ -107,6 +138,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return granted;
   }, []);
 
+  const locate = useCallback(async () => {
+    setLocation({ status: 'locating' });
+    try {
+      setLocation({ status: 'on', coords: await getCurrentCoords(true) });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '위치를 확인하지 못했어요.';
+      setLocation(e instanceof LocationDeniedError ? { status: 'denied', message } : { status: 'error', message });
+    }
+  }, []);
+
+  const turnOffLocation = useCallback(() => {
+    setLocation({ status: 'off' });
+    setSelectedMarket((m) => (m === NEARBY ? null : m));
+  }, []);
+
+  const coords = location.status === 'on' ? location.coords : null;
+  const sortedMarkets = useMemo(
+    () =>
+      coords
+        ? sortByDistance(MARKETS, coords)
+        : [...MARKETS].sort((a, b) => Number(favorites.markets.includes(b.id)) - Number(favorites.markets.includes(a.id))),
+    [coords, favorites.markets],
+  );
+  const nearbyMarketIds = useMemo(() => (coords ? nearbyIds(MARKETS, coords) : []), [coords]);
+  const distanceTo = useCallback(
+    (id: string) => {
+      const m = marketById(id);
+      return coords && m ? distanceMeters(coords, m) : null;
+    },
+    [coords],
+  );
+
   const value: AppState = {
     repo,
     prices,
@@ -118,6 +181,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setNotificationsOn,
     seller,
     setSeller,
+    location,
+    locate,
+    turnOffLocation,
+    sortedMarkets,
+    distanceTo,
+    nearbyMarketIds,
     selectedMarket,
     setSelectedMarket,
   };
