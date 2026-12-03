@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "우리동네 장바구니",
+    "slug": "market-basket",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.marketbasket",
+      "infoPlist": {
+        "NSCameraUsageDescription": "가격표 사진을 찍어 등록하기 위해 카메라를 사용합니다.",
+        "NSPhotoLibraryUsageDescription": "가격표 사진을 앨범에서 선택하기 위해 사진 접근이 필요합니다.",
+        "NSLocationWhenInUseUsageDescription": "가까운 전통시장을 거리순으로 보여 주기 위해 현재 위치를 사용합니다."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.example.marketbasket",
+      "permissions": [
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "marketbasket",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "root": "./src/app"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "가격표 사진을 찍어 등록하기 위해 카메라를 사용합니다."
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "가까운 전통시장을 거리순으로 보여 주기 위해 현재 위치를 사용합니다."
+        }
+      ]
+    ]
+  }
+}
